@@ -1,0 +1,27 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Renovate config validator
+        run: npx --yes --package renovate -- renovate-config-validator --strict default.json
+      - name: Preset keeps the rules Magekwik FitCheck MK010 relies on
+        run: |
+          set -e
+          jq -e '[.packageRules[].matchPackageNames[]] | index("magento/**") and index("mage-os/**") and index("mariadb") and index("opensearchproject/opensearch")' default.json
+          jq -e '.packageRules[] | select(.matchDatasources == ["packagist"]) | .enabled == false' default.json
+          jq -e '.packageRules[] | select(.matchDatasources == ["docker"]) | .matchUpdateTypes == ["major", "minor"] and .enabled == false' default.json
